@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>净盘 SweepDisk · 可交互原型</title>
+<style>
+  :root{
+    --bg:#0f172a;
+    --bg-soft:#f5f7fb;
+    --panel:#ffffff;
+    --ink:#0f172a;
+    --ink-soft:#475569;
+    --muted:#94a3b8;
+    --line:#e6e9f0;
+    --brand:#2563eb;
+    --brand-deep:#1d4ed8;
+    --brand-soft:#eff4ff;
+    --teal:#0d9488;
+    --low:#16a34a;
+    --low-soft:#e9f9ef;
+    --mid:#d97706;
+    --mid-soft:#fdf3e3;
+    --high:#dc2626;
+    --high-soft:#fdecec;
+    --shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.06);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg-soft);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 20px 80px}
+
+  /* ===== Top bar ===== */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    background:linear-gradient(120deg,#0f172a,#1e293b);
+    color:#fff;border-radius:16px;padding:16px 22px;margin-bottom:20px;
+    box-shadow:var(--shadow);
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:40px;height:40px;border-radius:11px;
+    background:linear-gradient(135deg,#3b82f6,#0d9488);
+    display:grid;place-items:center;font-size:20px;
+    box-shadow:0 6px 18px rgba(37,99,235,.4);
+  }
+  .brand h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.5px}
+  .brand p{margin:0;font-size:12px;color:#94a3b8}
+  .steps{display:flex;gap:8px;align-items:center}
+  .step-pill{
+    display:flex;align-items:center;gap:7px;font-size:12px;
+    padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.06);
+    color:#cbd5e1;border:1px solid rgba(255,255,255,.08);
+  }
+  .step-pill .n{
+    width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.12);
+    display:grid;place-items:center;font-size:11px;font-weight:700;
+  }
+  .step-pill.active{background:rgba(37,99,235,.25);color:#fff;border-color:rgba(59,130,246,.5)}
+  .step-pill.active .n{background:var(--brand)}
+  .step-pill.done{background:rgba(13,148,136,.2);color:#a7f3d0;border-color:rgba(13,148,136,.4)}
+  .step-pill.done .n{background:var(--teal)}
+
+  /* ===== Panel ===== */
+  .panel{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line);overflow:hidden}
+  .panel + .panel{margin-top:20px}
+  .panel-hd{padding:18px 22px;border-bottom:1px solid var(--line)}
+  .panel-hd h2{margin:0;font-size:15px;font-weight:700}
+  .panel-hd .sub{margin:3px 0 0;font-size:12px;color:var(--muted)}
+  .panel-bd{padding:22px}
+
+  /* ===== Tabs ===== */
+  .tabs{display:flex;gap:6px;background:#f1f5f9;border-radius:12px;padding:5px;margin-bottom:18px;width:fit-content}
+  .tab{
+    border:none;background:transparent;cursor:pointer;padding:9px 18px;border-radius:9px;
+    font-size:13px;font-weight:600;color:var(--ink-soft);transition:.18s;
+  }
+  .tab.active{background:#fff;color:var(--brand);box-shadow:0 1px 3px rgba(15,23,42,.08)}
+
+  /* ===== Inputs ===== */
+  .field{display:flex;gap:10px;align-items:center}
+  .field .ico{color:var(--muted)}
+  input[type=text]{
+    flex:1;border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px;
+    font-family:inherit;background:#fff;transition:.18s;min-width:0;
+  }
+  input[type=text]:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 4px var(--brand-soft)}
+  .hint{font-size:12px;color:var(--muted);margin:8px 0 0}
+  .example{color:var(--brand);cursor:pointer}
+  .example:hover{text-decoration:underline}
+  .btn{
+    border:none;cursor:pointer;border-radius:10px;padding:11px 16px;font-size:13px;font-weight:600;
+    font-family:inherit;transition:.16s;display:inline-flex;align-items:center;gap:7px;
+  }
+  .btn-ghost{background:#f1f5f9;color:var(--ink-soft)}
+  .btn-ghost:hover{background:#e6ebf2}
+  .btn-primary{background:var(--brand);color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.3)}
+  .btn-primary:hover{background:var(--brand-deep)}
+  .btn-primary:disabled{background:#cbd5e1;box-shadow:none;cursor:not-allowed}
+  .btn-soft{background:var(--brand-soft);color:var(--brand-deep)}
+  .btn-soft:hover{background:#e0ecff}
+  .btn-danger{background:var(--high);color:#fff}
+  .btn-danger:hover{background:#b91c1c}
+
+  /* ===== Installed list ===== */
+  .inst-list{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+  .inst-item{
+    display:flex;align-items:center;gap:12px;padding:13px 14px;border:1.5px solid var(--line);
+    border-radius:11px;cursor:pointer;transition:.16s;background:#fff;
+  }
+  .inst-item:hover{border-color:var(--brand);background:var(--brand-soft)}
+  .inst-item.sel{border-color:var(--brand);background:var(--brand-soft);box-shadow:0 0 0 3px var(--brand-soft)}
+  .inst-ico{
+    width:38px;height:38px;border-radius:9px;background:linear-gradient(135deg,#dbeafe,#bfdbfe);
+    display:grid;place-items:center;font-size:18px;
+  }
+  .inst-info{flex:1;min-width:0}
+  .inst-info .nm{font-size:14px;font-weight:600}
+  .inst-info .pt{font-size:12px;color:var(--muted);font-family:"SFMono-Regular",Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .inst-ver{font-size:11px;color:var(--brand);background:var(--brand-soft);padding:3px 8px;border-radius:6px;font-weight:600}
+
+  /* ===== Scan box ===== */
+  .scan-box{margin-top:18px;border:1.5px dashed var(--line);border-radius:14px;padding:20px;background:#fbfcfe}
+  .scan-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .scan-row .t{font-size:13px;font-weight:600}
+  .scan-row .pct{font-size:13px;color:var(--brand);font-weight:700;font-variant-numeric:tabular-nums}
+  .bar{height:8px;background:#e6e9f0;border-radius:99px;overflow:hidden}
+  .bar > i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3b82f6,#0d9488);border-radius:99px;transition:width .2s}
+  .scan-log{
+    margin-top:14px;background:#0f172a;border-radius:10px;padding:14px 16px;height:140px;overflow-y:auto;
+    font-family:"SFMono-Regular",Consolas,monospace;font-size:12px;line-height:1.7;color:#94a3b8;
+  }
+  .scan-log .ok{color:#34d399}
+  .scan-log .path{color:#93c5fd}
+
+  /* ===== Summary cards ===== */
+  .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .sum-card{
+    border:1.5px solid var(--line);border-radius:13px;padding:16px 18px;background:#fff;position:relative;overflow:hidden;
+  }
+  .sum-card .lab{font-size:12px;color:var(--muted)}
+  .sum-card .val{font-size:26px;font-weight:800;margin-top:4px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .sum-card .unit{font-size:13px;font-weight:600;color:var(--ink-soft);margin-left:3px}
+  .sum-card.accent{border-color:rgba(22,163,74,.3);background:linear-gradient(135deg,#f0fdf4,#fff)}
+  .sum-card.accent .val{color:var(--low)}
+  .sum-card .dot{position:absolute;right:14px;top:14px;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:15px}
+  .sum-card.accent .dot{background:var(--low-soft);color:var(--low)}
+
+  .see-more{margin-top:18px;display:flex;justify-content:flex-end}
+
+  /* hidden util */
+  .hidden{display:none !important}
+
+  /* ===== Filter bar ===== */
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .chip{
+    border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-size:12px;
+    font-weight:600;color:var(--ink-soft);cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px;
+  }
+  .chip .c{font-size:11px;color:var(--muted);background:#f1f5f9;border-radius:99px;padding:1px 7px}
+  .chip:hover{border-color:var(--brand);color:var(--brand)}
+  .chip.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .chip.active .c{background:rgba(255,255,255,.25);color:#fff}
+
+  /* ===== Table ===== */
+  .tbl{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .tbl-hd{display:grid;grid-template-columns:34px 70px 1fr 90px 70px 1.3fr;gap:10px;padding:10px 14px;background:#f8fafc;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .row{
+    display:grid;grid-template-columns:34px 70px 1fr 90px 70px 1.3fr;gap:10px;padding:12px 14px;border-top:1px solid var(--line);
+    align-items:center;cursor:pointer;transition:.12s;
+  }
+  .row:hover{background:#f8fafc}
+  .row .path{font-family:"SFMono-Regular",Consolas,monospace;font-size:12px;word-break:break-all}
+  .row .desc{font-size:12px;color:var(--ink-soft)}
+  .cbx{width:18px;height:18px;cursor:pointer;accent-color:var(--brand);margin:0 auto}
+  .tag{
+    display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:7px;
+  }
+  .t-cache{background:#eff6ff;color:#2563eb}
+  .t-log{background:#f5f3ff;color:#7c3aed}
+  .t-config{background:#fdf4ff;color:#c026d3}
+  .t-reg{background:#fff7ed;color:#ea580c}
+  .t-svc{background:#f0fdf4;color:#16a34a}
+  .t-user{background:#fef2f2;color:#dc2626}
+  .risk{font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;display:inline-block;text-align:center;min-width:38px}
+  .r-low{background:var(--low-soft);color:var(--low)}
+  .r-mid{background:var(--mid-soft);color:var(--mid)}
+  .r-high{background:var(--high-soft);color:var(--high)}
+  .size{font-variant-numeric:tabular-nums;font-weight:600;font-size:13px}
+
+  .detail{
+    border-top:1px solid var(--line);background:#fbfcfe;padding:0 14px;max-height:0;overflow:hidden;transition:max-height .25s ease;
+  }
+  .detail.open{max-height:240px;padding:14px}
+  .detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .detail-grid .b{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
+  .detail-grid .v{font-size:13px}
+
+  /* ===== Bottom action bar ===== */
+  .actionbar{
+    position:sticky;bottom:0;margin-top:18px;background:#fff;border:1px solid var(--line);
+    border-radius:14px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;
+    box-shadow:0 -4px 20px rgba(15,23,42,.06);
+  }
+  .sel-info{font-size:13px;color:var(--ink-soft)}
+  .sel-info b{color:var(--brand);font-size:15px}
+  .sel-actions{display:flex;gap:10px}
+
+  /* ===== Wizard steps ===== */
+  .wiz{display:flex;align-items:center;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+  .wiz-step{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+  .wiz-step .num{width:24px;height:24px;border-radius:50%;background:#f1f5f9;display:grid;place-items:center;font-weight:700;font-size:12px}
+  .wiz-step.active{color:var(--brand);font-weight:600}
+  .wiz-step.active .num{background:var(--brand);color:#fff}
+  .wiz-step.done{color:var(--teal)}
+  .wiz-step.done .num{background:var(--teal);color:#fff}
+  .wiz-line{flex:0 0 24px;height:2px;background:var(--line);border-radius:2px}
+
+  .step-box{border:1.5px solid var(--line);border-radius:13px;padding:22px;background:#fff}
+  .step-box .h{font-size:15px;font-weight:700;margin:0 0 4px}
+  .step-box .d{font-size:12px;color:var(--muted);margin:0 0 16px}
+  .prev-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+  .prev-item{display:flex;align-items:center;gap:12px;padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:#fbfcfe}
+  .prev-item .path{flex:1;font-family:"SFMono-Regular",Consolas,monospace;font-size:12px;word-break:break-all}
+  .prev-item .sz{font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
+  .backup-opt{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--brand-soft);border-radius:10px;margin-bottom:16px;font-size:13px}
+  .backup-opt input{accent-color:var(--brand);width:17px;height:17px}
+  .step-actions{display:flex;justify-content:flex-end;gap:10px}
+
+  .perm-box{background:#fff7ed;border:1px solid #fed7aa;border-radius:11px;padding:16px}
+  .perm-box .ph{font-size:13px;font-weight:700;color:var(--mid);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .perm-item{display:flex;align-items:center;gap:10px;font-size:12px;font-family:"SFMono-Regular",Consolas,monospace;padding:8px 0;border-top:1px dashed #fed7aa}
+  .perm-item:first-of-type{border-top:none}
+  .perm-note{font-size:12px;color:var(--ink-soft);margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+
+  /* ===== UAC dialog ===== */
+  .uac-veil{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:50}
+  .uac-veil.show{display:flex}
+  .uac{
+    width:420px;background:linear-gradient(180deg,#1d4ed8,#1e3a8a);border:1.5px solid #1e40af;border-radius:8px;
+    box-shadow:0 20px 60px rgba(0,0,0,.5);color:#fff;overflow:hidden;animation:pop .25s ease;
+  }
+  @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+  .uac-bar{height:6px;background:linear-gradient(90deg,#3b82f6,#60a5fa)}
+  .uac-body{padding:20px 22px}
+  .uac-top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  .uac-shield{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.15);display:grid;place-items:center;font-size:22px}
+  .uac-top .q{font-size:14px;font-weight:700}
+  .uac-top .src{font-size:11px;color:#bfdbfe;margin-top:2px}
+  .uac-detail{background:rgba(0,0,0,.2);border-radius:6px;padding:12px 14px;font-size:12px;margin-bottom:16px}
+  .uac-detail .row{display:flex;justify-content:space-between;padding:4px 0;cursor:default}
+  .uac-detail .row .k{color:#bfdbfe}
+  .uac-detail .row .v{font-weight:600}
+  .uac-btns{display:flex;gap:10px}
+  .uac-btn{flex:1;padding:10px;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-size:13px;cursor:pointer;font-weight:600}
+  .uac-btn.yes{background:#fff;color:#1e3a8a}
+  .uac-btn.no:hover{background:rgba(255,255,255,.2)}
+
+  /* ===== Progress delete ===== */
+  .prog-ring{display:flex;flex-direction:column;align-items:center;padding:14px 0}
+  .ring{width:120px;height:120px;position:relative}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .bg{stroke:#e6e9f0}
+  .ring .fg{stroke:url(#grad);stroke-linecap:round;transition:stroke-dashoffset .3s}
+  .ring .center{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;font-weight:800;color:var(--brand);font-variant-numeric:tabular-nums}
+  .prog-msg{margin-top:14px;font-size:13px;color:var(--ink-soft);text-align:center;height:20px}
+
+  /* ===== Done report ===== */
+  .done-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}
+  .done-card{border:1.5px solid var(--line);border-radius:12px;padding:16px;text-align:center;background:#fff}
+  .done-card .ico{font-size:22px;margin-bottom:6px}
+  .done-card .v{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+  .done-card .l{font-size:11px;color:var(--muted);margin-top:2px}
+  .done-card.green{border-color:rgba(22,163,74,.3);background:linear-gradient(135deg,#f0fdf4,#fff)}
+  .done-card.green .v{color:var(--low)}
+  .done-note{padding:12px 14px;background:var(--brand-soft);border-radius:10px;font-size:12px;color:var(--brand-deep);margin-bottom:10px}
+  .done-warn{padding:12px 14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;font-size:12px;color:var(--mid);margin-bottom:16px}
+
+  .grow{flex:1}
+  .fade-in{animation:fadeIn .35s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  @media(max-width:760px){
+    .summary{grid-template-columns:1fr}
+    .tbl-hd,.row{grid-template-columns:24px 56px 1fr 70px 56px;gap:8px;font-size:11px}
+    .tbl-hd .h-desc,.row .desc{display:none}
+    .detail-grid{grid-template-columns:1fr}
+    .done-grid{grid-template-columns:1fr}
+    .steps{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== Top bar ===== -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">🧹</div>
+      <div>
+        <h1>净盘 SweepDisk</h1>
+        <p>给应用囤积者的硬盘扫帚 · 本地运行 · 免登录 · 便携</p>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step-pill active" id="pill-1"><span class="n">1</span>输入扫描</div>
+      <div class="step-pill" id="pill-2"><span class="n">2</span>残留清单</div>
+      <div class="step-pill" id="pill-3"><span class="n">3</span>安全删除</div>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN 1 : 路径输入与扫描 ============ -->
+  <section id="screen-1">
+    <div class="panel">
+      <div class="panel-hd">
+        <h2>① 路径输入与扫描启动</h2>
+        <div class="sub">粘贴程序安装目录，或从已安装列表选择 · 全程本地完成</div>
+      </div>
+      <div class="panel-bd">
+        <div class="tabs">
+          <button class="tab active" data-tab="path">输入安装路径</button>
+          <button class="tab" data-tab="list">从已安装列表选择</button>
+        </div>
+
+        <!-- path input -->
+        <div id="pane-path">
+          <div class="field">
+            <span class="ico">📁</span>
+            <input type="text" id="pathInput" placeholder="例如 C:\Program Files\ExampleAI Studio" />
+            <button class="btn btn-ghost" onclick="pickFolder()">浏览</button>
+          </div>
+          <div class="hint">示例：<span class="example" onclick="setExample('C:\\Program Files\\ExampleAI Studio')">C:\Program Files\ExampleAI Studio</span> · 输入文件会自动取所在目录</div>
+        </div>
+
+        <!-- installed list -->
+        <div id="pane-list" class="hidden">
+          <div class="inst-list" id="instList"></div>
+        </div>
+
+        <div style="margin-top:18px">
+          <button class="btn btn-primary" id="scanBtn" onclick="startScan()">🔍 开始扫描</button>
+        </div>
+
+        <!-- scan progress -->
+        <div id="scanBox" class="scan-box hidden">
+          <div class="scan-row">
+            <span class="t" id="scanTitle">正在反查程序残留…</span>
+            <span class="pct" id="scanPct">0%</span>
+          </div>
+          <div class="bar"><i id="scanBar"></i></div>
+          <div class="scan-log" id="scanLog"></div>
+        </div>
+
+        <!-- result summary -->
+        <div id="scanDone" class="hidden fade-in">
+          <div class="summary">
+            <div class="sum-card">
+              <div class="dot">📦</div>
+              <div class="lab">残留项</div>
+              <div class="val">12<span class="unit">项</span></div>
+            </div>
+            <div class="sum-card">
+              <div class="dot">💾</div>
+              <div class="lab">总占用</div>
+              <div class="val">1.2<span class="unit">GB</span></div>
+            </div>
+            <div class="sum-card accent">
+              <div class="dot">✓</div>
+              <div class="lab">可安全删除</div>
+              <div class="val">604<span class="unit">MB</span></div>
+            </div>
+          </div>
+          <div class="see-more">
+            <button class="btn btn-primary" onclick="goResults()">查看残留清单 →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 2 : 残留清单 ============ -->
+  <section id="screen-2" class="hidden">
+    <div class="panel">
+      <div class="panel-hd">
+        <h2>残留清单 · ExampleAI Studio</h2>
+        <div class="sub">每个残留项标注大小、用途、风险等级与删除影响 · 点行展开详情</div>
+      </div>
+      <div class="panel-bd">
+        <div class="summary" style="margin-bottom:18px">
+          <div class="sum-card">
+            <div class="dot">📦</div>
+            <div class="lab">残留项</div>
+            <div class="val">12<span class="unit">项</span></div>
+          </div>
+          <div class="sum-card">
+            <div class="dot">💾</div>
+            <div class="lab">总占用</div>
+            <div class="val">1.2<span class="unit">GB</span></div>
+          </div>
+          <div class="sum-card accent">
+            <div class="dot">✓</div>
+            <div class="lab">可安全删除</div>
+            <div class="val">604<span class="unit">MB</span></div>
+          </div>
+        </div>
+
+        <div class="filters" id="filters"></div>
+
+        <div class="tbl">
+          <div class="tbl-hd">
+            <div></div><div>类型</div><div>路径 / 项</div><div>大小</div><div>风险</div><div class="h-desc">说明</div>
+          </div>
+          <div id="rows"></div>
+        </div>
+
+        <div class="actionbar">
+          <div class="sel-info">已选 <b id="selCount">4</b> 项，共 <b id="selSize">604 MB</b></div>
+          <div class="sel-actions">
+            <button class="btn btn-ghost" onclick="selectAllSafe()">全选"可安全删除"</button>
+            <button class="btn btn-primary" onclick="goDelete()">预览删除（dry-run）</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 3 : 删除确认与权限授权 ============ -->
+  <section id="screen-3" class="hidden">
+    <div class="panel">
+      <div class="panel-hd">
+        <h2>③ 删除确认与权限授权</h2>
+        <div class="sub">dry-run 预览 → 权限检测 → UAC 提权 → 执行删除 → 完成报告</div>
+      </div>
+      <div class="panel-bd">
+        <div class="wiz" id="wiz"></div>
+
+        <!-- Step 1: dry-run preview -->
+        <div id="del-1" class="step-box fade-in">
+          <p class="h">① dry-run 预览确认</p>
+          <p class="d">以下是将要删除的残留项，系统不会真正执行，仅预览。请确认后继续。</p>
+          <div class="prev-list" id="prevList"></div>
+          <div class="backup-opt">
+            <input type="checkbox" id="backupChk" checked />
+            <label for="backupChk">删除前自动备份到隔离区（可恢复 7 天）</label>
+          </div>
+          <div class="step-actions">
+            <button class="btn btn-ghost" onclick="backToResults()">返回</button>
+            <button class="btn btn-primary" onclick="goStep2()">确认，检测权限 →</button>
+          </div>
+        </div>
+
+        <!-- Step 2: permission detection -->
+        <div id="del-2" class="step-box hidden fade-in">
+          <p class="h">② 权限检测</p>
+          <p class="d">检测到需要管理员权限的残留项，普通用户权限无法删除。</p>
+          <div class="perm-box">
+            <div class="ph">🛡️ 检测到 3 项需要管理员权限</div>
+            <div class="perm-item" id="perm-1">C:\Program Files\ExampleAI Studio\logs\</div>
+            <div class="perm-item" id="perm-2">HKLM\Software\ExampleAI</div>
+            <div class="perm-item" id="perm-3">ExampleAIHelperSvc（后台服务）</div>
+            <div class="perm-note">点击"申请管理员权限"后，Windows 会弹出 UAC 提权窗口，请点击"是"确认。</div>
+          </div>
+          <div class="step-actions" style="margin-top:16px">
+            <button class="btn btn-ghost" onclick="skipHighRisk()">跳过高权限项，仅删低风险项</button>
+            <button class="btn btn-primary" onclick="goStep3()">申请管理员权限 →</button>
+          </div>
+        </div>
+
+        <!-- Step 3: UAC -->
+        <div id="del-3" class="step-box hidden fade-in">
+          <p class="h">③ 管理员权限授权</p>
+          <p class="d">系统弹出用户账户控制（UAC）窗口，请确认授权。</p>
+          <div style="display:flex;justify-content:center;padding:10px 0">
+            <div style="text-align:center">
+              <div style="font-size:54px">🛡️</div>
+              <div style="font-size:13px;color:var(--ink-soft);margin-top:6px">等待 Windows UAC 确认…</div>
+            </div>
+          </div>
+          <div class="step-actions">
+            <button class="btn btn-primary" onclick="showUAC()">模拟弹出 UAC 窗口</button>
+          </div>
+        </div>
+
+        <!-- Step 4: deleting -->
+        <div id="del-4" class="step-box hidden fade-in">
+          <p class="h">④ 正在执行删除…</p>
+          <p class="d">已获管理员权限，正在安全删除并备份受保护项。</p>
+          <div class="prog-ring">
+            <div class="ring">
+              <svg width="120" height="120">
+                <defs>
+                  <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#3b82f6"/>
+                    <stop offset="100%" stop-color="#0d9488"/>
+                  </linearGradient>
+                </defs>
+                <circle class="bg" cx="60" cy="60" r="52" fill="none" stroke-width="10"/>
+                <circle class="fg" id="ringFg" cx="60" cy="60" r="52" fill="none" stroke-width="10"
+                        stroke-dasharray="326.7" stroke-dashoffset="326.7"/>
+              </svg>
+              <div class="center" id="ringPct">0%</div>
+            </div>
+            <div class="prog-msg" id="progMsg">准备删除…</div>
+          </div>
+        </div>
+
+        <!-- Step 5: done -->
+        <div id="del-5" class="step-box hidden fade-in">
+          <p class="h">⑤ 删除完成</p>
+          <p class="d">已完成安全删除，受保护项已备份至隔离区。</p>
+          <div class="done-grid">
+            <div class="done-card green">
+              <div class="ico">🗑️</div><div class="v" id="dDeleted">7</div><div class="l">已删除项</div>
+            </div>
+            <div class="done-card green">
+              <div class="ico">💾</div><div class="v" id="dFreed">604 MB</div><div class="l">已释放空间</div>
+            </div>
+            <div class="done-card">
+              <div class="ico">📦</div><div class="v" id="dBackup">3</div><div class="l">已备份项</div>
+            </div>
+          </div>
+          <div class="done-note">已备份的项可在"隔离区"中查看，7 天内可一键恢复。</div>
+          <div class="done-warn" id="dWarn">2 项因文件被占用暂时跳过，建议关闭相关程序后重试。</div>
+          <div class="step-actions">
+            <button class="btn btn-ghost" onclick="viewQuarantine()">查看隔离区</button>
+            <button class="btn btn-primary" onclick="restart()">完成</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- UAC dialog -->
+<div class="uac-veil" id="uacVeil">
+  <div class="uac">
+    <div class="uac-bar"></div>
+    <div class="uac-body">
+      <div class="uac-top">
+        <div class="uac-shield">🛡️</div>
+        <div>
+          <div class="q">你要允许此应用对你的设备进行更改吗？</div>
+          <div class="src">已验证的本地应用 · 文件位置：用户本机</div>
+        </div>
+      </div>
+      <div class="uac-detail">
+        <div class="row"><span class="k">名称</span><span class="v">净盘 SweepDisk</span></div>
+        <div class="row"><span class="k">发布者</span><span class="v">受信任的本地发布者</span></div>
+        <div class="row"><span class="k">文件位置</span><span class="v">用户本机</span></div>
+      </div>
+      <div class="uac-btns">
+        <button class="uac-btn no" onclick="denyUAC()">否</button>
+        <button class="uac-btn yes" onclick="allowUAC()">是</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ Residue data ============ */
+const RESIDUE = [
+  {id:1, type:'cache',  label:'缓存',   path:'%LocalAppData%\\ExampleAI\\Cache',           size:320, sizeTxt:'320 MB', risk:'low',  desc:'界面/资源缓存',     impact:'删除后首次启动重新下载，无影响', conf:'HIGH'},
+  {id:2, type:'cache',  label:'缓存',   path:'%LocalAppData%\\ExampleAI\\GPUCache',       size:180, sizeTxt:'180 MB', risk:'low',  desc:'GPU 加速缓存',       impact:'删除后自动重建', conf:'HIGH'},
+  {id:3, type:'cache',  label:'缓存',   path:'%LocalAppData%\\ExampleAI\\Code Cache',      size:96,  sizeTxt:'96 MB',  risk:'low',  desc:'JS 字节码缓存',      impact:'删除后自动重建', conf:'HIGH'},
+  {id:4, type:'log',    label:'日志',   path:'%LocalAppData%\\ExampleAI\\Logs\\app.log',    size:8,   sizeTxt:'8 MB',   risk:'low',  desc:'运行日志',           impact:'删除无影响', conf:'HIGH'},
+  {id:5, type:'log',    label:'日志',   path:'C:\\Program Files\\ExampleAI Studio\\logs\\',size:45,  sizeTxt:'45 MB',  risk:'mid',  desc:'程序目录下日志',     impact:'需管理员权限删除，删后不影响运行', conf:'MED'},
+  {id:6, type:'config', label:'配置',   path:'%AppData%\\ExampleAI\\settings.json',         size:1,   sizeTxt:'1 MB',   risk:'mid',  desc:'用户配置',           impact:'删除后设置回到默认', conf:'HIGH'},
+  {id:7, type:'config', label:'配置',   path:'%ProgramData%\\ExampleAI\\',                  size:30,  sizeTxt:'30 MB',  risk:'mid',  desc:'全局共享配置',       impact:'删除后多用户共享设置丢失', conf:'MED'},
+  {id:8, type:'reg',    label:'注册表', path:'HKCU\\Software\\ExampleAI',                    size:0,   sizeTxt:'—',     risk:'mid',  desc:'用户级注册表配置',   impact:'删除后设置丢失', conf:'HIGH'},
+  {id:9, type:'reg',    label:'注册表', path:'HKLM\\Software\\ExampleAI',                    size:0,   sizeTxt:'—',     risk:'high', desc:'系统级注册表',       impact:'删除需管理员权限，可能影响重装', conf:'MED'},
+  {id:10,type:'svc',    label:'服务',   path:'ExampleAIHelperSvc（后台服务）',               size:12,  sizeTxt:'12 MB',  risk:'high', desc:'后台常驻服务',       impact:'删除前需停止服务，否则部分功能失效', conf:'MED'},
+  {id:11,type:'svc',    label:'启动项', path:'HKCU\\…\\Run\\ExampleAI',                       size:0,   sizeTxt:'—',     risk:'mid',  desc:'开机自启项',         impact:'删除后不再开机自启', conf:'HIGH'},
+  {id:12,type:'user',   label:'用户数据',path:'%LocalAppData%\\ExampleAI\\UserData\\',      size:540, sizeTxt:'540 MB', risk:'high', desc:'可能含用户文档/历史', impact:'删除前务必确认，可能不可恢复', conf:'LOW'},
+];
+const TYPE_META = {
+  cache:{cls:'t-cache',name:'缓存'}, log:{cls:'t-log',name:'日志'},
+  config:{cls:'t-config',name:'配置'}, reg:{cls:'t-reg',name:'注册表'},
+  svc:{cls:'t-svc',name:'服务/启动'}, user:{cls:'t-user',name:'用户数据'},
+};
+const RISK_META = {low:{cls:'r-low',name:'低'}, mid:{cls:'r-mid',name:'中'}, high:{cls:'r-high',name:'高'}};
+
+/* ============ Installed list ============ */
+const INSTALLED = [
+  {name:'ExampleAI Studio', ver:'v2.4.1', path:'C:\\Program Files\\ExampleAI Studio'},
+  {name:'NoteFlow 笔记',   ver:'v1.8.0', path:'%LocalAppData%\\NoteFlow'},
+  {name:'ClipGrab 下载器', ver:'v3.2',   path:'C:\\Program Files\\ClipGrab'},
+];
+
+let selectedPath = '';
+let currentFilter = 'all';
+
+/* ============ Tabs ============ */
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const tab=t.dataset.tab;
+    document.getElementById('pane-path').classList.toggle('hidden',tab!=='path');
+    document.getElementById('pane-list').classList.toggle('hidden',tab!=='list');
+    if(tab==='list') renderInstalled();
+  };
+});
+
+function renderInstalled(){
+  const wrap=document.getElementById('instList');
+  wrap.innerHTML=INSTALLED.map((it,i)=>`
+    <div class="inst-item" data-i="${i}" onclick="pickInstalled(${i})">
+      <div class="inst-ico">${it.name.charAt(0)}</div>
+      <div class="inst-info">
+        <div class="nm">${it.name}</div>
+        <div class="pt">${it.path}</div>
+      </div>
+      <span class="inst-ver">${it.ver}</span>
+    </div>`).join('');
+}
+function pickInstalled(i){
+  document.querySelectorAll('.inst-item').forEach(x=>x.classList.remove('sel'));
+  document.querySelectorAll('.inst-item')[i].classList.add('sel');
+  selectedPath=INSTALLED[i].path;
+  document.getElementById('pathInput').value=INSTALLED[i].path;
+}
+
+function setExample(p){ document.getElementById('pathInput').value=p; }
+function pickFolder(){ setExample('C:\\Program Files\\ExampleAI Studio'); }
+
+/* ============ Scan ============ */
+const SCAN_LOG=[
+  ['scanning','锚点：'],
+  ['path','C:\\Program Files\\ExampleAI Studio'],
+  ['scanning','读取注册表 Uninstall 项…'],
+  ['ok','匹配 InstallLocation ✓'],
+  ['scanning','扫描 %LocalAppData%\\ExampleAI …'],
+  ['ok','发现 Cache / GPUCache / Code Cache ✓'],
+  ['scanning','扫描 %AppData%\\ExampleAI …'],
+  ['ok','发现 settings.json ✓'],
+  ['scanning','扫描 %ProgramData%\\ExampleAI …'],
+  ['ok','发现全局共享配置 ✓'],
+  ['scanning','扫描注册表 HKCU\\Software / HKLM\\Software …'],
+  ['ok','匹配用户级与系统级注册表项 ✓'],
+  ['scanning','扫描服务与启动项…'],
+  ['ok','发现 ExampleAIHelperSvc / Run 自启项 ✓'],
+  ['scanning','汇总残留项与占用…'],
+  ['ok','扫描完成，共 12 项残留 ✓'],
+];
+
+function startScan(){
+  const p=document.getElementById('pathInput').value.trim();
+  if(!p){ document.getElementById('pathInput').focus(); return; }
+  // boundary checks
+  if(/^C:\\Windows/i.test(p)){ alert('⚠ 该路径指向系统目录（C:\\Windows），拒绝扫描以保护系统。请输入应用程序安装目录。'); return; }
+  selectedPath=p;
+
+  document.getElementById('scanBtn').disabled=true;
+  const box=document.getElementById('scanBox');
+  box.classList.remove('hidden');
+  document.getElementById('scanDone').classList.add('hidden');
+  document.getElementById('scanTitle').textContent='正在反查程序残留…';
+  const log=document.getElementById('scanLog');
+  log.innerHTML='';
+  let pct=0;
+  document.getElementById('scanBar').style.width='0%';
+  document.getElementById('scanPct').textContent='0%';
+
+  let li=0;
+  const tick=()=>{
+    if(li<SCAN_LOG.length){
+      const [kind,text]=SCAN_LOG[li++];
+      const line=document.createElement('div');
+      if(kind==='ok') line.innerHTML=`<span class="ok">✓</span> ${text}`;
+      else if(kind==='path') line.innerHTML=`<span class="path">${text}</span>`;
+      else line.textContent=text;
+      log.appendChild(line);
+      log.scrollTop=log.scrollHeight;
+      pct=Math.min(100, Math.round(li/SCAN_LOG.length*100));
+      document.getElementById('scanBar').style.width=pct+'%';
+      document.getElementById('scanPct').textContent=pct+'%';
+      setTimeout(tick, 240);
+    }else{
+      document.getElementById('scanTitle').textContent='扫描完成';
+      setTimeout(()=>{
+        box.classList.add('hidden');
+        document.getElementById('scanDone').classList.remove('hidden');
+        document.getElementById('scanBtn').disabled=false;
+        setPill(1,'done'); setPill(2,'active');
+      }, 400);
+    }
+  };
+  tick();
+}
+
+/* ============ Results ============ */
+function renderFilters(){
+  const cats=[['all','全部',12],['cache','缓存',3],['log','日志',2],['config','配置',2],['reg','注册表',2],['svc','服务/启动',2],['user','用户数据',1]];
+  document.getElementById('filters').innerHTML=cats.map(([k,n,c])=>`
+    <button class="chip ${k===currentFilter?'active':''}" data-f="${k}">${n}<span class="c">${c}</span></button>`).join('');
+  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+    currentFilter=c.dataset.f; renderFilters(); renderRows();
+  });
+}
+
+function renderRows(){
+  const list = currentFilter==='all'?RESIDUE:RESIDUE.filter(r=>r.type===currentFilter);
+  document.getElementById('rows').innerHTML=list.map(r=>{
+    const t=TYPE_META[r.type], rk=RISK_META[r.risk];
+    return `
+    <div class="row-wrap">
+      <div class="row" data-id="${r.id}" onclick="toggleRow(${r.id})">
+        <input type="checkbox" class="cbx" data-id="${r.id}" ${r.risk==='low'?'checked':''} onclick="event.stopPropagation(); onCheck(${r.id},this.checked)"/>
+        <span class="tag ${t.cls}">${t.name}</span>
+        <span class="path">${r.path}</span>
+        <span class="size">${r.sizeTxt}</span>
+        <span class="risk ${rk.cls}">${rk.name}</span>
+        <span class="desc">${r.desc}</span>
+      </div>
+      <div class="detail" id="det-${r.id}">
+        <div class="detail-grid">
+          <div><div class="b">用途</div><div class="v">${r.desc}</div></div>
+          <div><div class="b">删除影响</div><div class="v">${r.impact}</div></div>
+          <div><div class="b">置信度</div><div class="v">${r.conf}</div></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  updateSel();
+}
+function toggleRow(id){
+  const d=document.getElementById('det-'+id);
+  d.classList.toggle('open');
+}
+function onCheck(id,checked){ updateSel(); }
+function updateSel(){
+  let n=0,sz=0;
+  document.querySelectorAll('.cbx:checked').forEach(c=>{
+    const r=RESIDUE.find(x=>x.id==c.dataset.id); if(r){n++;sz+=r.size;}
+  });
+  document.getElementById('selCount').textContent=n;
+  document.getElementById('selSize').textContent=sz===0?'0 MB':(sz>=1024?(sz/1024).toFixed(1)+' GB':sz+' MB');
+}
+function selectAllSafe(){
+  document.querySelectorAll('.cbx').forEach(c=>{
+    const r=RESIDUE.find(x=>x.id==c.dataset.id);
+    c.checked = r && r.risk==='low';
+  });
+  updateSel();
+}
+
+/* ============ Navigation ============ */
+function setPill(i,state){
+  const p=document.getElementById('pill-'+i);
+  p.classList.remove('active','done');
+  if(state) p.classList.add(state);
+}
+function goResults(){
+  document.getElementById('screen-1').classList.add('hidden');
+  document.getElementById('screen-2').classList.remove('hidden');
+  renderFilters(); renderRows();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function backToScan(){
+  document.getElementById('screen-2').classList.add('hidden');
+  document.getElementById('screen-1').classList.remove('hidden');
+  setPill(1,'active'); setPill(2,null);
+}
+
+/* ============ Delete wizard ============ */
+let selectedForDelete=[];
+function buildWizard(active){
+  const steps=[
+    ['1','dry-run 预览'],['2','权限检测'],['3','UAC 授权'],['4','执行删除'],['5','完成报告']
+  ];
+  let html='';
+  steps.forEach((s,i)=>{
+    const cls = s[0]===active?'active': (s[0]<active?'done':'');
+    html+=`<div class="wiz-step ${cls}"><span class="num">${s[0]}</span>${s[1]}</div>`;
+    if(i<steps.length-1) html+='<div class="wiz-line"></div>';
+  });
+  document.getElementById('wiz').innerHTML=html;
+}
+function showStep(n){
+  for(let i=1;i<=5;i++) document.getElementById('del-'+i).classList.add('hidden');
+  const el=document.getElementById('del-'+n);
+  el.classList.remove('hidden');
+  el.classList.add('fade-in');
+  buildWizard(String(n));
+}
+function getSelected(){
+  const ids=[];
+  document.querySelectorAll('.cbx:checked').forEach(c=>ids.push(+c.dataset.id));
+  return ids.map(id=>RESIDUE.find(r=>r.id===id));
+}
+function goDelete(){
+  const sel=getSelected();
+  if(!sel.length){ alert('请至少勾选一项残留再预览删除。'); return; }
+  selectedForDelete=sel;
+  // preview list
+  document.getElementById('prevList').innerHTML=sel.map(r=>{
+    const rk=RISK_META[r.risk];
+    return `<div class="prev-item">
+      <span class="risk ${rk.cls}">${rk.name}</span>
+      <span class="path">${r.path}</span>
+      <span class="sz">${r.sizeTxt}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('screen-2').classList.add('hidden');
+  document.getElementById('screen-3').classList.remove('hidden');
+  setPill(2,'done'); setPill(3,'active');
+  showStep(1);
+}
+function backToResults(){
+  document.getElementById('screen-3').classList.add('hidden');
+  document.getElementById('screen-2').classList.remove('hidden');
+  setPill(2,'active'); setPill(3,null);
+}
+function goStep2(){ showStep(2); }
+function goStep3(){ showStep(3); }
+function showUAC(){ document.getElementById('uacVeil').classList.add('show'); }
+function denyUAC(){ document.getElementById('uacVeil').classList.remove('show'); }
+function allowUAC(){
+  document.getElementById('uacVeil').classList.remove('show');
+  showStep(4); runDelete();
+}
+function skipHighRisk(){
+  // remove high-risk items from selection and go straight to delete (low risk only)
+  selectedForDelete = selectedForDelete.filter(r=>r.risk!=='high');
+  showStep(4); runDelete(true);
+}
+function runDelete(skipPerm){
+  const items = skipPerm? selectedForDelete : selectedForDelete;
+  const total = items.length;
+  const C=2*Math.PI*52;
+  const ring=document.getElementById('ringFg');
+  ring.setAttribute('stroke-dasharray',C);
+  let i=0;
+  const msg=document.getElementById('progMsg');
+  const pctEl=document.getElementById('ringPct');
+  const tick=()=>{
+    if(i<total){
+      const it=items[i];
+      msg.textContent='正在删除：'+it.path;
+      i++;
+      const pct=Math.round(i/total*100);
+      ring.setAttribute('stroke-dashoffset', C*(1-pct/100));
+      pctEl.textContent=pct+'%';
+      setTimeout(tick, 420);
+    }else{
+      msg.textContent='完成';
+      // build report
+      const deleted=items.length;
+      const freed=items.reduce((a,b)=>a+b.size,0);
+      const backup = skipPerm?0:items.filter(it=>it.risk==='high'||it.risk==='mid'&&it.path.includes('Program Files')).length;
+      document.getElementById('dDeleted').textContent=deleted;
+      document.getElementById('dFreed').textContent=freed>=1024?(freed/1024).toFixed(1)+' GB':freed+' MB';
+      document.getElementById('dBackup').textContent=Math.max(0,backup);
+      const warn=document.getElementById('dWarn');
+      warn.textContent='2 项因文件被占用暂时跳过，建议关闭相关程序后重试。';
+      setTimeout(()=>showStep(5),500);
+    }
+  };
+  tick();
+}
+function viewQuarantine(){ alert('📦 隔离区\n\n已备份的项将在此处展示，7 天内可一键恢复。\n（原型演示）'); }
+function restart(){
+  document.getElementById('screen-3').classList.add('hidden');
+  document.getElementById('screen-1').classList.remove('hidden');
+  document.getElementById('scanDone').classList.add('hidden');
+  document.getElementById('pathInput').value='';
+  setPill(1,'active'); setPill(2,null); setPill(3,null);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* init defaults */
+document.getElementById('pathInput').value='C:\\Program Files\\ExampleAI Studio';
+</script>
+</body>
+</html>
